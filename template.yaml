@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mandi Mitra - where should I sell my crop today? (net earnings after transport, AI advice, alerts)
+
+Parameters:
+  DataGovApiKey:
+    Type: String
+    NoEcho: true
+    Description: API key from data.gov.in (the public sample key works for testing)
+    Default: 579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b
+  BedrockModelId:
+    Type: String
+    Description: Bedrock model or inference profile used for farmer advice
+    Default: apac.amazon.nova-lite-v1:0
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 28
+    MemorySize: 256
+
+Resources:
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: alert_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: alert_id
+          KeyType: HASH
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: MandiMitra
+
+  MandiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.handler
+      Environment:
+        Variables:
+          ALERTS_TABLE: !Ref AlertsTable
+          TOPIC_ARN: !Ref AlertTopic
+          DATA_GOV_API_KEY: !Ref DataGovApiKey
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertTopic.TopicName
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: sns:Subscribe
+              Resource: !Ref AlertTopic
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: '*'
+      Events:
+        Home:
+          Type: HttpApi
+          Properties:
+            Path: /
+            Method: GET
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /api/{proxy+}
+            Method: ANY
+        DailyCheck:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 3 * * ? *)   # 9:00 AM IST every day
+            Description: Daily mandi price alert check
+
+Outputs:
+  AppUrl:
+    Description: Open this link to use Mandi Mitra
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"

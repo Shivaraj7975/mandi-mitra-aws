@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandi Mitra · Where should I sell my crop today?</title>
+<meta name="description" content="Mandi Mitra helps Indian farmers find the mandi that pays the most after transport cost, with AI advice in Kannada, Hindi and English.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  :root{--g:#0f3d24;--g2:#14532d;--g3:#1d7a43;--lime:#b7f34a;--cream:#f6f4ee;--ink:#14110f;--mut:#5c5750;--line:#e6e2d8;--card:#fff;--amber:#f59e0b;--red:#dc2626;--soft:#eefbd8}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Noto Sans","Noto Sans Kannada","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--cream);line-height:1.5}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  nav{position:sticky;top:0;z-index:1000;background:rgba(15,61,36,.96);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.12rem}
+  .logo{width:36px;height:36px;border-radius:11px;background:var(--lime);display:grid;place-items:center;color:var(--g);font-weight:900;font-size:1.1rem}
+  .badge{font-size:.72rem;border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:999px;opacity:.9;white-space:nowrap}
+  @media(max-width:640px){.badge{display:none}}
+  .langs{display:flex;gap:2px;background:rgba(255,255,255,.1);padding:3px;border-radius:999px}
+  .langs button{border:0;background:transparent;color:#fff;padding:6px 12px;border-radius:999px;font-size:.86rem;cursor:pointer;font-family:inherit}
+  .langs button.on{background:#fff;color:var(--g);font-weight:700}
+  .hero{position:relative;overflow:hidden;background:radial-gradient(1200px 500px at 85% -10%,rgba(183,243,74,.22),transparent 60%),linear-gradient(165deg,var(--g) 0%,var(--g2) 55%,var(--g3) 100%);color:#fff;padding:52px 0 120px}
+  .hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent)}
+  .hero .wrap{position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(183,243,74,.15);color:var(--lime);border:1px solid rgba(183,243,74,.35);padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.3px}
+  .hero h1{font-size:clamp(2rem,5vw,3.3rem);margin:16px 0 12px;line-height:1.08;letter-spacing:-.5px;max-width:780px}
+  .hero h1 em{font-style:normal;color:var(--lime)}
+  .hero p{margin:0;max-width:660px;opacity:.9;font-size:1.08rem}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:6px 12px;border-radius:999px;font-size:.82rem}
+  .panel{position:relative;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px rgba(15,61,36,.14);padding:22px;margin-top:-80px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px}
+  label{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px;font-weight:700;letter-spacing:.2px}
+  input,select{width:100%;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-size:1rem;background:#fff;font-family:inherit;color:var(--ink)}
+  input:focus,select:focus{outline:3px solid rgba(183,243,74,.6);border-color:var(--g3)}
+  .row{display:flex;gap:8px}
+  .btn{height:48px;background:var(--g2);color:#fff;border:0;border-radius:12px;padding:0 22px;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit;transition:transform .1s,background .2s}
+  .btn:hover{background:var(--g3)} .btn:active{transform:scale(.98)}
+  .btn.ghost{background:#fff;color:var(--g2);border:1.5px solid var(--g2)}
+  .btn.sm{height:46px;padding:0 13px;font-size:.95rem}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+  section{margin:26px 0}
+  .h{font-size:1.25rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+  .stat .k{font-size:.76rem;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .stat .v{font-size:1.7rem;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:.84rem;color:var(--mut)}
+  .stat.hero2{background:linear-gradient(150deg,var(--g),var(--g3));color:#fff;border:0}
+  .stat.hero2 .k,.stat.hero2 .s{color:rgba(255,255,255,.8)} .stat.hero2 .v{color:var(--lime);font-size:2.1rem}
+  .neg{color:var(--red)}
+  .gain{display:inline-block;margin-top:8px;background:var(--lime);color:var(--g);font-weight:800;padding:4px 10px;border-radius:999px;font-size:.84rem}
+  .two{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:820px){.two{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .card h3{margin:0 0 10px;font-size:1.05rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #map{height:340px;border-radius:14px;border:1px solid var(--line);background:#e9efe6}
+  .advice{font-size:1.06rem;line-height:1.7;min-height:80px}
+  .tag{font-size:.7rem;background:var(--soft);color:var(--g2);padding:3px 8px;border-radius:999px;font-weight:800}
+  .muted{color:var(--mut);font-size:.86rem}
+  .note{display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:14px;padding:12px 14px;font-size:.9rem;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:.94rem}
+  th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.top td{background:var(--soft)}
+  .rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--line);font-size:.78rem;font-weight:800;margin-right:8px}
+  tr.top .rank{background:var(--g2);color:#fff}
+  .bar{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--g3),var(--lime));margin-top:6px}
+  .tablewrap{overflow-x:auto}
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .how .card b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--g2);font-size:1.1rem;margin-bottom:8px}
+  .msg{margin-top:12px;padding:11px 13px;border-radius:12px;display:none}
+  .ok{display:block;background:var(--soft);color:var(--g2)} .err{display:block;background:#fee2e2;color:#991b1b}
+  .stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .stack span{border:1px solid rgba(255,255,255,.2);padding:6px 11px;border-radius:9px;font-size:.8rem}
+  footer{background:var(--g);color:rgba(255,255,255,.85);padding:30px 0 40px;margin-top:40px;font-size:.88rem}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--g3);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .fade{animation:f .35s ease-out} @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <div class="brand"><div class="logo">ಮ</div><span data-i="brand">Mandi Mitra</span><span class="badge">Techfest IIT Bombay × AWS</span></div>
+  <div class="langs"><button data-l="en" class="on">English</button><button data-l="kn">ಕನ್ನಡ</button><button data-l="hi">हिंदी</button></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">🌾 <span data-i="eyebrow">The highest price is not the best price</span></span>
+  <h1 data-i="tagline">Where should I sell my crop today?</h1>
+  <p data-i="sub">Compare live mandi prices, subtract the transport cost, and find the mandi that puts the most money in your pocket.</p>
+  <div class="pills"><span class="pill" data-i="p1">Live Government of India prices</span><span class="pill" data-i="p2">Net earnings after transport</span><span class="pill" data-i="p3">AI advice in your language</span><span class="pill" data-i="p4">Daily price alerts</span></div>
+</div></header>
+
+<main class="wrap">
+  <div class="panel">
+    <div class="grid">
+      <div><label data-i="crop">Crop</label><select id="commodity"></select></div>
+      <div><label data-i="state">State</label><select id="state"><option>Karnataka</option><option>Maharashtra</option></select></div>
+      <div><label data-i="district">Your district</label>
+        <div class="row"><select id="district"></select><button class="btn ghost sm" id="loc" title="Use my location">📍</button></div></div>
+      <div><label data-i="qty">Quantity (quintals)</label><input id="qty" type="number" min="1" value="20"></div>
+      <div><label data-i="rate">Transport (₹ / quintal / km)</label><input id="rate" type="number" min="0" step="0.1" value="1.5"></div>
+    </div>
+    <div class="actions"><button class="btn" id="go" data-i="find">Find the best mandi</button><span class="muted" id="status"></span></div>
+  </div>
+
+  <section id="results" class="hide">
+    <div class="stats fade">
+      <div class="stat"><div class="k" data-i="bestTitle">Best mandi for you today</div><div class="v" id="bMarket"></div><div class="s" id="bMeta"></div></div>
+      <div class="stat"><div class="k" data-i="priceLbl">Mandi price</div><div class="v" id="bPrice"></div><div class="s" id="bVar"></div></div>
+      <div class="stat"><div class="k" data-i="transLbl">Transport cost</div><div class="v neg" id="bTrans"></div><div class="s" id="bDist"></div></div>
+      <div class="stat hero2"><div class="k" id="bTakeLbl"></div><div class="v" id="bMoney"></div><div class="gain hide" id="bGain"></div></div>
+    </div>
+    <div class="note"><span>ℹ️</span><span data-i="note">Mandi prices are the same for everyone. Only your transport cost, and so your take-home money, changes with your location.</span></div>
+    <div class="two">
+      <div class="card"><h3>🤖 <span data-i="advTitle">Mandi Mitra advice</span> <span class="tag" id="engine"></span></h3>
+        <div class="advice" id="advice"></div>
+        <div class="actions"><button class="btn ghost sm" id="listen">🔊 <span data-i="listen">Listen</span></button></div></div>
+      <div class="card"><h3>🗺️ <span data-i="mapTitle">Mandis on the map</span></h3><div id="map"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>📊 <span data-i="compare">All mandis, ranked by what you take home</span> <span class="tag" id="cnt"></span></h3>
+      <div class="tablewrap"><table id="tbl"></table></div>
+      <p class="muted" id="src"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>🔔 <span data-i="alertTitle">Get a price alert</span></h3>
+    <p class="muted" data-i="alertSub">We check prices every morning at 9 AM and email you when your crop reaches your price.</p>
+    <div class="grid">
+      <div><label data-i="email">Email</label><input id="email" type="email" placeholder="you@example.com"></div>
+      <div><label data-i="when">Alert me when price is</label><select id="direction"><option value="above" data-i="above">At or above</option><option value="below" data-i="below">At or below</option></select></div>
+      <div><label data-i="target">Target price (₹ / quintal)</label><input id="target" type="number" min="1" placeholder="2000"></div>
+    </div>
+    <div class="actions"><button class="btn" id="sub" data-i="create">Create alert</button><button class="btn ghost" id="chk" data-i="checkNow">Check alerts now</button></div>
+    <div class="msg" id="smsg"></div>
+  </section>
+
+  <section>
+    <h2 class="h" data-i="how">How it works</h2>
+    <div class="how">
+      <div class="card"><b>1</b><span data-i="h1">Live prices from the Government of India's Agmarknet portal (data.gov.in).</span></div>
+      <div class="card"><b>2</b><span data-i="h2">Distance and transport cost to every mandi, so you see your real take-home money.</span></div>
+      <div class="card"><b>3</b><span data-i="h3">AI advice in Kannada, Hindi or English, read aloud, plus a daily alert by email.</span></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <div><b>Mandi Mitra</b> · <span data-i="built">Built on AWS for Techfest IIT Bombay · Campus to Cloud Hackathon</span></div>
+  <div class="stack"><span>AWS Lambda</span><span>Amazon API Gateway</span><span>Amazon Bedrock</span><span>Amazon DynamoDB</span><span>Amazon SNS</span><span>Amazon EventBridge</span><span>AWS SAM</span></div>
+  <div style="margin-top:12px;opacity:.7" data-i="dataNote">Price data: Government of India, Agmarknet via data.gov.in. Distances are estimates.</div>
+</div></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const T = {
+ en:{brand:"Mandi Mitra",tagline:"Where should I sell my crop today?",sub:"Compare live mandi prices, subtract the transport cost, and find the mandi that puts the most money in your pocket.",p1:"Live Government of India prices",p2:"Net earnings after transport",p3:"AI advice in your language",p4:"Daily price alerts",crop:"Crop",state:"State",district:"Your district",qty:"Quantity (quintals)",rate:"Transport (₹ / quintal / km)",find:"Find the best mandi",bestTitle:"Best mandi for you today",netEarn:"Your take-home after transport",more:"more than your nearest mandi",nearestBest:"Your nearest mandi is the best choice today",advTitle:"Mandi Mitra advice",listen:"Listen",compare:"All mandis, ranked by what you take home",alertTitle:"Get a price alert",alertSub:"We check prices every morning at 9 AM and email you when your crop reaches your price.",email:"Email",when:"Alert me when price is",above:"At or above",below:"At or below",target:"Target price (₹ / quintal)",create:"Create alert",checkNow:"Check alerts now",how:"How it works",h1:"Live prices from the Government of India's Agmarknet portal (data.gov.in).",h2:"Distance and transport cost to every mandi, so you see your real take-home money.",h3:"AI advice in Kannada, Hindi or English, read aloud, plus a daily alert by email.",built:"Built on AWS for Techfest IIT Bombay · Campus to Cloud Hackathon",colM:"Mandi",colP:"Mandi price",colD:"Distance",colT:"Transport",colN:"You get",km:"km",q:"/qtl",loading:"Finding prices…",thinking:"Thinking…",noData:"No prices found today for this crop in this state. Try another crop or state.",srcLive:"Source: Government of India, Agmarknet (data.gov.in), latest available prices.",srcSample:"Showing demo data because the live government API is unavailable right now.",myLoc:"📍 My location",alertOk:"Alert created! Open your email and click “Confirm subscription”.",checked:"Checked {a} alert(s), sent {e} email(s).",locFail:"Could not get your location. Please choose your district.",pick:"Select district"},
+ kn:{brand:"ಮಂಡಿ ಮಿತ್ರ",tagline:"ಇಂದು ನನ್ನ ಬೆಳೆಯನ್ನು ಎಲ್ಲಿ ಮಾರಾಟ ಮಾಡಲಿ?",sub:"ಮಂಡಿ ಬೆಲೆಗಳನ್ನು ಹೋಲಿಸಿ, ಸಾಗಣೆ ವೆಚ್ಚ ಕಳೆದು, ನಿಮಗೆ ಹೆಚ್ಚು ಹಣ ಸಿಗುವ ಮಂಡಿಯನ್ನು ಹುಡುಕಿ.",p1:"ಭಾರತ ಸರ್ಕಾರದ ನೇರ ಬೆಲೆಗಳು",p2:"ಸಾಗಣೆ ನಂತರದ ನಿಜವಾದ ಗಳಿಕೆ",p3:"ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ AI ಸಲಹೆ",p4:"ದೈನಂದಿನ ಬೆಲೆ ಎಚ್ಚರಿಕೆ",crop:"ಬೆಳೆ",state:"ರಾಜ್ಯ",district:"ನಿಮ್ಮ ಜಿಲ್ಲೆ",qty:"ಪ್ರಮಾಣ (ಕ್ವಿಂಟಾಲ್)",rate:"ಸಾಗಣೆ ವೆಚ್ಚ (₹ / ಕ್ವಿಂಟಾಲ್ / ಕಿ.ಮೀ)",find:"ಉತ್ತಮ ಮಂಡಿ ಹುಡುಕಿ",bestTitle:"ಇಂದು ನಿಮಗೆ ಉತ್ತಮ ಮಂಡಿ",netEarn:"ಸಾಗಣೆ ವೆಚ್ಚದ ನಂತರ ನಿಮ್ಮ ಕೈಗೆ ಸಿಗುವ ಹಣ",more:"ನಿಮ್ಮ ಹತ್ತಿರದ ಮಂಡಿಗಿಂತ ಹೆಚ್ಚು",nearestBest:"ನಿಮ್ಮ ಹತ್ತಿರದ ಮಂಡಿಯೇ ಇಂದು ಉತ್ತಮ ಆಯ್ಕೆ",advTitle:"ಮಂಡಿ ಮಿತ್ರ ಸಲಹೆ",listen:"ಕೇಳಿ",compare:"ಎಲ್ಲಾ ಮಂಡಿಗಳು — ನಿಮಗೆ ಸಿಗುವ ಹಣದ ಪ್ರಕಾರ",alertTitle:"ಬೆಲೆ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ",alertSub:"ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ 9 ಗಂಟೆಗೆ ಬೆಲೆ ಪರಿಶೀಲಿಸಿ, ನಿಮ್ಮ ಬೆಲೆ ತಲುಪಿದಾಗ ಇಮೇಲ್ ಕಳುಹಿಸುತ್ತೇವೆ.",email:"ಇಮೇಲ್",when:"ಬೆಲೆ ಹೀಗಿದ್ದಾಗ ತಿಳಿಸಿ",above:"ಸಮ ಅಥವಾ ಹೆಚ್ಚು",below:"ಸಮ ಅಥವಾ ಕಡಿಮೆ",target:"ಗುರಿ ಬೆಲೆ (₹ / ಕ್ವಿಂಟಾಲ್)",create:"ಎಚ್ಚರಿಕೆ ರಚಿಸಿ",checkNow:"ಈಗ ಪರಿಶೀಲಿಸಿ",how:"ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",h1:"ಭಾರತ ಸರ್ಕಾರದ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್ (data.gov.in) ನಿಂದ ನೇರ ಬೆಲೆಗಳು.",h2:"ಪ್ರತಿ ಮಂಡಿಗೆ ದೂರ ಮತ್ತು ಸಾಗಣೆ ವೆಚ್ಚ — ನಿಮ್ಮ ನಿಜವಾದ ಗಳಿಕೆ ತಿಳಿಯಿರಿ.",h3:"ಕನ್ನಡ, ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ AI ಸಲಹೆ, ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಬಹುದು, ಜೊತೆಗೆ ದೈನಂದಿನ ಇಮೇಲ್ ಎಚ್ಚರಿಕೆ.",built:"AWS ನಲ್ಲಿ ನಿರ್ಮಿಸಲಾಗಿದೆ · ಟೆಕ್‌ಫೆಸ್ಟ್ IIT ಬಾಂಬೆ",colM:"ಮಂಡಿ",colP:"ಮಾದರಿ ಬೆಲೆ",colD:"ದೂರ",colT:"ಸಾಗಣೆ",colN:"ನಿಮಗೆ ಸಿಗುವುದು",km:"ಕಿ.ಮೀ",q:"/ಕ್ವಿಂ",loading:"ಬೆಲೆಗಳನ್ನು ಹುಡುಕುತ್ತಿದೆ…",thinking:"ಯೋಚಿಸುತ್ತಿದೆ…",noData:"ಇಂದು ಈ ರಾಜ್ಯದಲ್ಲಿ ಈ ಬೆಳೆಗೆ ಬೆಲೆ ಸಿಗಲಿಲ್ಲ. ಬೇರೆ ಬೆಳೆ ಅಥವಾ ರಾಜ್ಯ ಪ್ರಯತ್ನಿಸಿ.",srcLive:"ಮೂಲ: ಭಾರತ ಸರ್ಕಾರ, ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್ (data.gov.in), ಇತ್ತೀಚಿನ ಬೆಲೆಗಳು.",srcSample:"ಸರ್ಕಾರಿ API ಈಗ ಲಭ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಮಾದರಿ ಡೇಟಾ ತೋರಿಸಲಾಗುತ್ತಿದೆ.",myLoc:"📍 ನನ್ನ ಸ್ಥಳ",alertOk:"ಎಚ್ಚರಿಕೆ ರಚಿಸಲಾಗಿದೆ! ನಿಮ್ಮ ಇಮೇಲ್ ತೆರೆದು “Confirm subscription” ಒತ್ತಿ.",checked:"{a} ಎಚ್ಚರಿಕೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ, {e} ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ.",locFail:"ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಜಿಲ್ಲೆ ಆಯ್ಕೆಮಾಡಿ.",pick:"ಜಿಲ್ಲೆ ಆಯ್ಕೆಮಾಡಿ"},
+ hi:{brand:"मंडी मित्र",tagline:"आज मैं अपनी फसल कहाँ बेचूँ?",sub:"मंडी भाव की तुलना करें, ढुलाई खर्च घटाएँ, और वह मंडी चुनें जहाँ आपकी जेब में सबसे ज़्यादा पैसा आए।",p1:"भारत सरकार के ताज़ा भाव",p2:"ढुलाई के बाद असली कमाई",p3:"आपकी भाषा में AI सलाह",p4:"रोज़ाना भाव अलर्ट",crop:"फसल",state:"राज्य",district:"आपका ज़िला",qty:"मात्रा (क्विंटल)",rate:"ढुलाई (₹ / क्विंटल / कि.मी.)",find:"सबसे अच्छी मंडी खोजें",bestTitle:"आज आपके लिए सबसे अच्छी मंडी",netEarn:"ढुलाई के बाद आपकी कमाई",more:"आपकी नज़दीकी मंडी से ज़्यादा",nearestBest:"आपकी नज़दीकी मंडी ही आज सबसे अच्छी है",advTitle:"मंडी मित्र सलाह",listen:"सुनें",compare:"सभी मंडियाँ — आपकी कमाई के अनुसार",alertTitle:"भाव अलर्ट पाएँ",alertSub:"हम हर सुबह 9 बजे भाव जाँचते हैं और आपका भाव आने पर ईमेल भेजते हैं।",email:"ईमेल",when:"भाव ऐसा हो तब बताएँ",above:"बराबर या ज़्यादा",below:"बराबर या कम",target:"लक्ष्य भाव (₹ / क्विंटल)",create:"अलर्ट बनाएँ",checkNow:"अभी जाँचें",how:"यह कैसे काम करता है",h1:"भारत सरकार के एगमार्कनेट पोर्टल (data.gov.in) से ताज़ा भाव।",h2:"हर मंडी तक दूरी और ढुलाई खर्च, ताकि आपको असली कमाई दिखे।",h3:"कन्नड़, हिंदी या अंग्रेज़ी में AI सलाह, आवाज़ में सुनें, और रोज़ ईमेल अलर्ट।",built:"AWS पर बनाया गया · टेकफेस्ट IIT बॉम्बे",colM:"मंडी",colP:"मॉडल भाव",colD:"दूरी",colT:"ढुलाई",colN:"आपको मिलेगा",km:"कि.मी.",q:"/क्विं.",loading:"भाव खोज रहे हैं…",thinking:"सोच रहे हैं…",noData:"आज इस राज्य में इस फसल के भाव नहीं मिले। दूसरी फसल या राज्य चुनें।",srcLive:"स्रोत: भारत सरकार, एगमार्कनेट (data.gov.in), ताज़ा उपलब्ध भाव।",srcSample:"सरकारी API अभी उपलब्ध नहीं है, इसलिए डेमो डेटा दिखाया जा रहा है।",myLoc:"📍 मेरी लोकेशन",alertOk:"अलर्ट बन गया! अपना ईमेल खोलें और “Confirm subscription” दबाएँ।",checked:"{a} अलर्ट जाँचे, {e} ईमेल भेजे।",locFail:"आपकी लोकेशन नहीं मिली। कृपया ज़िला चुनें।",pick:"ज़िला चुनें"}
+};
+const CROPS = {"Onion":["ಈರುಳ್ಳಿ","प्याज"],"Tomato":["ಟೊಮೆಟೊ","टमाटर"],"Potato":["ಆಲೂಗಡ್ಡೆ","आलू"],"Maize":["ಮೆಕ್ಕೆಜೋಳ","मक्का"],"Cotton":["ಹತ್ತಿ","कपास"],"Groundnut":["ಶೇಂಗಾ","मूंगफली"],"Green Chilli":["ಹಸಿಮೆಣಸಿನಕಾಯಿ","हरी मिर्च"],"Jowar(Sorghum)":["ಜೋಳ","ज्वार"],"Soyabean":["ಸೋಯಾಬೀನ್","सोयाबीन"]};
+const EXTRA = {
+ en:{eyebrow:"The highest price is not the best price",priceLbl:"Mandi price",transLbl:"Transport cost",takeHome:"Your take-home · {q} quintals",note:"Mandi prices are the same for everyone. Only your transport cost, and so your take-home money, changes with your location.",mapTitle:"Mandis on the map",colP:"Mandi price",colN:"Your take-home",you:"You are here",mandis:"mandis compared",dataNote:"Price data: Government of India, Agmarknet via data.gov.in. Distances are estimates.",perQtl:"per quintal",far:"km away",varieties:"Avg. of {n} varieties",noLoc:"Choose your district to include transport cost"},
+ kn:{eyebrow:"ಹೆಚ್ಚಿನ ಬೆಲೆ ಎಂದರೆ ಉತ್ತಮ ಬೆಲೆ ಅಲ್ಲ",priceLbl:"ಮಂಡಿ ಬೆಲೆ",transLbl:"ಸಾಗಣೆ ವೆಚ್ಚ",takeHome:"ನಿಮ್ಮ ಕೈಗೆ ಸಿಗುವ ಹಣ · {q} ಕ್ವಿಂಟಾಲ್",note:"ಮಂಡಿ ಬೆಲೆ ಎಲ್ಲರಿಗೂ ಒಂದೇ. ನಿಮ್ಮ ಸ್ಥಳಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಸಾಗಣೆ ವೆಚ್ಚ ಮತ್ತು ನಿಮ್ಮ ಕೈಗೆ ಸಿಗುವ ಹಣ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ.",mapTitle:"ನಕ್ಷೆಯಲ್ಲಿ ಮಂಡಿಗಳು",colP:"ಮಂಡಿ ಬೆಲೆ",colN:"ನಿಮಗೆ ಸಿಗುವ ಹಣ",you:"ನೀವು ಇಲ್ಲಿದ್ದೀರಿ",mandis:"ಮಂಡಿಗಳ ಹೋಲಿಕೆ",dataNote:"ಬೆಲೆ ಮಾಹಿತಿ: ಭಾರತ ಸರ್ಕಾರ, ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್ (data.gov.in). ದೂರಗಳು ಅಂದಾಜು.",perQtl:"ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್",far:"ಕಿ.ಮೀ ದೂರ",varieties:"{n} ತಳಿಗಳ ಸರಾಸರಿ",noLoc:"ಸಾಗಣೆ ವೆಚ್ಚ ಸೇರಿಸಲು ನಿಮ್ಮ ಜಿಲ್ಲೆ ಆಯ್ಕೆಮಾಡಿ"},
+ hi:{eyebrow:"सबसे ऊँचा भाव हमेशा सबसे अच्छा नहीं होता",priceLbl:"मंडी भाव",transLbl:"ढुलाई खर्च",takeHome:"आपकी कमाई · {q} क्विंटल",note:"मंडी भाव सबके लिए एक जैसा है। आपकी लोकेशन के हिसाब से सिर्फ़ ढुलाई खर्च और आपकी कमाई बदलती है।",mapTitle:"नक्शे पर मंडियाँ",colP:"मंडी भाव",colN:"आपकी कमाई",you:"आप यहाँ हैं",mandis:"मंडियों की तुलना",dataNote:"भाव स्रोत: भारत सरकार, एगमार्कनेट (data.gov.in)। दूरी अनुमानित है।",perQtl:"प्रति क्विंटल",far:"कि.मी. दूर",varieties:"{n} किस्मों का औसत",noLoc:"ढुलाई खर्च जोड़ने के लिए अपना ज़िला चुनें"}
+};
+for (const l in EXTRA) Object.assign(T[l], EXTRA[l]);
+const $ = id => document.getElementById(id);
+let lang = "en", DIST = {}, coords = null, last = null, adviceText = "", map = null, layer = null;
+try { lang = localStorage.getItem("mm_lang") || "en"; } catch (e) {}
+const t = k => (T[lang] && T[lang][k]) || T.en[k] || k;
+const rs = n => n == null ? "–" : "₹" + Math.round(n).toLocaleString("en-IN");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(el => el.textContent = t(el.dataset.i));
+  document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  const cur = $("commodity").value || "Onion";
+  $("commodity").innerHTML = Object.keys(CROPS).map(c => {
+    const name = lang === "kn" ? CROPS[c][0] + " · " + c : lang === "hi" ? CROPS[c][1] + " · " + c : c;
+    return `<option value="${esc(c)}">${esc(name)}</option>`;
+  }).join("");
+  $("commodity").value = cur;
+  fillDistricts();
+  if (last && last.count) render(last);
+}
+function fillDistricts() {
+  const cur = $("district").value;
+  const list = DIST[$("state").value] || [];
+  $("district").innerHTML = (coords ? `<option value="__loc">${esc(t("myLoc"))}</option>` : "") +
+    `<option value="">${esc(t("pick"))}</option>` + list.map(d => `<option>${esc(d)}</option>`).join("");
+  if (coords) $("district").value = "__loc";
+  else if (list.includes(cur)) $("district").value = cur;
+  else if (list.includes("Hubballi")) $("district").value = "Hubballi";
+}
+function params() {
+  const p = { commodity: $("commodity").value, state: $("state").value, qty: $("qty").value || 1, rate: $("rate").value || 0 };
+  if ($("district").value === "__loc" && coords) { p.lat = coords[0]; p.lon = coords[1]; } else p.district = $("district").value;
+  return p;
+}
+async function find() {
+  $("status").innerHTML = '<span class="spin"></span> ' + esc(t("loading"));
+  try {
+    const p = params();
+    const r = await fetch("/api/prices?" + new URLSearchParams(p));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Error");
+    last = d; $("status").textContent = "";
+    if (!d.count) { $("results").classList.add("hide"); $("status").textContent = t("noData"); return; }
+    $("results").classList.remove("hide"); render(d); getAdvice(p);
+  } catch (e) { $("status").textContent = e.message; }
+}
+function render(d) {
+  const b = d.best, n = d.nearest;
+  $("bMarket").textContent = b.market;
+  $("bMeta").textContent = b.district + (b.state ? ", " + b.state : "") + " · " + b.arrival_date;
+  $("bPrice").textContent = rs(b.modal_price);
+  $("bVar").textContent = t("perQtl") + (b.varieties && b.varieties.length > 1 ? " · " + t("varieties").replace("{n}", b.varieties.length) : "");
+  $("bTrans").textContent = b.transport_per_qtl != null ? "−" + rs(b.transport_per_qtl) : "–";
+  $("bDist").textContent = b.distance_km != null ? t("perQtl") + " · " + b.distance_km + " " + t("far") : t("noLoc");
+  $("bTakeLbl").textContent = t("takeHome").replace("{q}", d.quantity);
+  $("bMoney").textContent = rs(b.net_total);
+  const g = $("bGain");
+  if (n && d.extra_vs_nearest > 0) { g.textContent = "+" + rs(d.extra_vs_nearest) + " " + t("more") + " (" + n.market + ")"; g.classList.remove("hide"); }
+  else if (n) { g.textContent = t("nearestBest"); g.classList.remove("hide"); }
+  else g.classList.add("hide");
+  $("cnt").textContent = d.count + " " + t("mandis");
+  const max = Math.max(...d.records.map(r => r.net_total), 1);
+  $("tbl").innerHTML = `<tr><th>${esc(t("colM"))}</th><th class="n">${esc(t("colP"))}</th><th class="n">${esc(t("colD"))}</th><th class="n">${esc(t("colT"))}</th><th class="n">${esc(t("colN"))}</th></tr>` +
+    d.records.map((r, i) => `<tr class="${i === 0 ? "top" : ""}"><td><span class="rank">${i + 1}</span><b>${esc(r.market)}</b><br><span class="muted">${esc(r.district)} · ${esc(r.arrival_date)}</span>
+      <div class="bar" style="width:${Math.max(4, 100 * r.net_total / max)}%"></div></td>
+      <td class="n">${rs(r.modal_price)}<span class="muted">${esc(t("q"))}</span></td><td class="n">${r.distance_km != null ? r.distance_km + " " + esc(t("km")) : "–"}</td>
+      <td class="n">${r.transport_per_qtl != null ? "−" + rs(r.transport_per_qtl) + '<span class="muted">' + esc(t("q")) + "</span>" : "–"}</td><td class="n"><b>${rs(r.net_total)}</b></td></tr>`).join("");
+  $("src").textContent = d.source === "live" ? t("srcLive") : t("srcSample");
+  drawMap(d);
+}
+function drawMap(d) {
+  if (!window.L) { $("map").parentElement.classList.add("hide"); document.querySelector(".two").style.gridTemplateColumns = "1fr"; return; }
+  if (!map) {
+    map = L.map("map", { scrollWheelZoom: false });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(map);
+  }
+  if (layer) layer.remove();
+  layer = L.layerGroup().addTo(map);
+  const pts = [];
+  const best = d.best;
+  d.records.forEach((r, i) => {
+    if (r.lat == null) return;
+    const isBest = i === 0;
+    L.circleMarker([r.lat, r.lon], { radius: isBest ? 11 : 7, color: isBest ? "#0f3d24" : "#1d7a43", weight: 2, fillColor: isBest ? "#b7f34a" : "#ffffff", fillOpacity: 1 })
+      .bindPopup(`<b>${esc(r.market)}</b><br>${esc(t("colP"))}: ${rs(r.modal_price)}${esc(t("q"))}<br>${esc(t("colN"))}: <b>${rs(r.net_total)}</b>`).addTo(layer);
+    pts.push([r.lat, r.lon]);
+  });
+  if (d.origin) {
+    const o = [d.origin.lat, d.origin.lon];
+    L.circleMarker(o, { radius: 9, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).bindPopup(esc(t("you"))).addTo(layer);
+    if (best && best.lat != null) L.polyline([o, [best.lat, best.lon]], { color: "#0f3d24", weight: 3, dashArray: "6 8" }).addTo(layer);
+    pts.push(o);
+  }
+  setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 9 }); }, 50);
+}
+async function getAdvice(p) {
+  $("advice").innerHTML = '<span class="spin"></span> ' + esc(t("thinking")); $("engine").textContent = "";
+  try {
+    const r = await fetch("/api/advise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...p, lang }) });
+    const d = await r.json();
+    adviceText = d.advice || ""; $("advice").textContent = adviceText;
+    $("engine").textContent = d.engine === "rules" ? "Smart rules" : (d.engine || "");
+  } catch (e) { $("advice").textContent = ""; }
+}
+function speak() {
+  if (!adviceText || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(adviceText);
+  u.lang = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" }[lang]; u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+function show(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || "Error"); return d;
+}
+$("go").onclick = find;
+$("listen").onclick = speak;
+$("state").onchange = () => { coords = null; fillDistricts(); };
+$("loc").onclick = () => {
+  if (!navigator.geolocation) return alertLoc();
+  navigator.geolocation.getCurrentPosition(pos => { coords = [pos.coords.latitude, pos.coords.longitude]; fillDistricts(); find(); }, alertLoc, { timeout: 8000 });
+};
+function alertLoc() { $("status").textContent = t("locFail"); }
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => {
+  lang = b.dataset.l; try { localStorage.setItem("mm_lang", lang); } catch (e) {}
+  applyLang(); if (last && last.count) getAdvice(params());
+});
+$("sub").onclick = async () => {
+  const p = params();
+  try {
+    await post("/api/subscribe", { email: $("email").value, commodity: p.commodity, state: p.state, district: p.district || "", direction: $("direction").value, target_price: $("target").value });
+    show($("smsg"), t("alertOk"), true);
+  } catch (e) { show($("smsg"), e.message, false); }
+};
+$("chk").onclick = async () => {
+  try { const d = await post("/api/check", {}); show($("smsg"), t("checked").replace("{a}", d.alerts_checked).replace("{e}", d.emails_sent), true); }
+  catch (e) { show($("smsg"), e.message, false); }
+};
+(async () => {
+  try { const r = await fetch("/api/meta"); DIST = (await r.json()).districts || {}; } catch (e) {}
+  applyLang(); find();
+})();
+</script>
+</body>
+</html>
